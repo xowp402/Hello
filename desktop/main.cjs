@@ -6,6 +6,11 @@ const os = require("node:os");
 
 let win;
 const running = new Map();
+let toolOverrides = {};
+const settingsPath = () => path.join(app.getPath("userData"), "settings.json");
+async function loadSettings() { try { const data = JSON.parse(await fs.readFile(settingsPath(), "utf8")); toolOverrides = data.toolOverrides || {}; } catch { toolOverrides = {}; } }
+async function saveSettings() { await fs.mkdir(path.dirname(settingsPath()), { recursive: true }); await fs.writeFile(settingsPath(), JSON.stringify({ toolOverrides }, null, 2), "utf8"); }
+async function resolveTool(id, spec) { const override = toolOverrides[id]; if (override) { try { const stat = await fs.stat(override); if (stat.isFile()) return override; } catch {} } return await locate(spec.command) || (spec.fallback ? await locate(spec.fallback) : null); }
 const MAX_RUNTIME_MS = 30000;
 const MAX_OUTPUT = 1024 * 1024;
 
@@ -47,7 +52,7 @@ function locate(command) {
 async function detectAll() {
   const result = {};
   for (const [id, spec] of Object.entries(TOOLCHAINS)) {
-    const found = await locate(spec.command) || (spec.fallback ? await locate(spec.fallback) : null);
+    const found = await resolveTool(id, spec);
     result[id] = { installed: !!found, path: found, command: found ? path.basename(found) : spec.command, type: spec.type };
   }
   return result;
@@ -95,7 +100,7 @@ async function runFile({ filePath, runId: requestedRunId }) {
   const id = Object.keys(TOOLCHAINS).find(key => TOOLCHAINS[key].extensions.map(x => x.toLowerCase()).includes(ext));
   if (!id) throw new Error("No native Runner is registered for this file extension.");
   const spec = TOOLCHAINS[id];
-  const commandPath = await locate(spec.command) || (spec.fallback ? await locate(spec.fallback) : null);
+  const commandPath = await resolveTool(id, spec);
   if (!commandPath) throw new Error("Required tool not found: " + spec.command + ". Install it or add it to PATH, then restart MyTerminal.");
   const cwd = path.dirname(filePath);
   const runId = typeof requestedRunId === "string" ? requestedRunId : String(Date.now()) + "-" + Math.random().toString(16).slice(2);
@@ -129,6 +134,15 @@ async function runFile({ filePath, runId: requestedRunId }) {
 }
 ipcMain.handle("app:info", () => ({ version: app.getVersion(), platform: process.platform, arch: process.arch }));
 ipcMain.handle("tools:detect", detectAll);
+ipcMain.handle("tools:choosePath", async (_event, { toolId }) => {
+  const spec = TOOLCHAINS[toolId];
+  if (!spec) throw new Error("Unknown toolchain identifier.");
+  const result = await dialog.showOpenDialog(win, { properties: ["openFile"], filters: process.platform === "win32" ? [{ name: "Executable", extensions: ["exe", "cmd", "bat"] }, { name: "All files", extensions: ["*"] }] : [{ name: "All files", extensions: ["*"] }] });
+  if (result.canceled || !result.filePaths[0]) return null;
+  toolOverrides[toolId] = result.filePaths[0];
+  await saveSettings();
+  return { toolId, path: result.filePaths[0], installed: true };
+});
 ipcMain.handle("file:open", async () => {
   const result = await dialog.showOpenDialog(win, { properties: ["openFile"], filters: [{ name: "All files", extensions: ["*"] }] });
   if (result.canceled || !result.filePaths[0]) return null;
@@ -157,5 +171,5 @@ ipcMain.handle("shell:openExternal", (_event, url) => {
   if (typeof url !== "string" || !/^https:\/\//i.test(url)) throw new Error("Only HTTPS links are allowed.");
   return shell.openExternal(url);
 });
-app.whenReady().then(() => { makeWindow(); app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) makeWindow(); }); });
+app.whenReady().then(async () => { await loadSettings(); makeWindow(); app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) makeWindow(); }); });
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
