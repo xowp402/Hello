@@ -59,7 +59,8 @@ async function detectAll() {
 }
 function makeWindow() {
   win = new BrowserWindow({
-    width: 1440, height: 900, minWidth: 920, minHeight: 620,\n    frame: false,
+    width: 1440, height: 900, minWidth: 920, minHeight: 620,
+    frame: false,
     backgroundColor: "#0e1116",
     title: "MyTerminal",
     webPreferences: {
@@ -69,7 +70,9 @@ function makeWindow() {
       sandbox: true
     }
   });
-  win.on("maximize", () => send("window:state", { maximized: true }));\n  win.on("unmaximize", () => send("window:state", { maximized: false }));\n  win.loadFile(path.join(__dirname, "..", "index.html"));
+  win.on("maximize", () => send("window:state", { maximized: true }));
+  win.on("unmaximize", () => send("window:state", { maximized: false }));
+  win.loadFile(path.join(__dirname, "..", "index.html"));
 }
 function runChild(command, args, cwd, runId, timeout = MAX_RUNTIME_MS) {
   return new Promise(resolve => {
