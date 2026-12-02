@@ -7,10 +7,10 @@ MyTerminal is a dark-first developer workspace designed to work alongside Notepa
 - Electron desktop application with context isolation, sandboxed renderer, and a narrow preload API.
 - Language Manager covering the requested 11 technology groups, search, filters, and per-language information.
 - Native file-open and save dialogs.
-- Host prerequisite discovery using PATH lookup.
-- Native Runner execution for a starter set: Python, JavaScript/Node.js, TypeScript (tsc + Node.js), PHP, C, C++, Java, Go, Rust, Ruby, Lua, PowerShell, Bash, R, Julia, Perl, Dart, Kotlin, Swift, and C#/.NET.
+- Host prerequisite discovery using PATH lookup, plus per-user executable-path overrides through the native file picker.
+- Native Runner execution for a starter set: Python, JavaScript/Node.js, TypeScript (tsc + Node.js), PHP, C, C++, Java, Go, Rust, Ruby, Lua, PowerShell, Bash, R, Julia, Perl, Dart, Swift, and C#/.NET.
 - Compiler/build flows for C, C++, Rust, Java, Kotlin, and C#; TypeScript compiles before launching Node.js.
-- Run/Stop controls, captured stdout/stderr, per-process timeout, and bounded output capture.
+- Run/Stop controls, live stdout/stderr streaming, Output / Problems / Build Log tabs, log export, per-process timeout, and bounded output capture.
 - Browser preview for HTML/CSS and a sandboxed browser JavaScript fallback.
 - Persian/English UI toggle, RTL layout, light/dark theme, and custom Runner metadata registration.
 - GitHub Actions workflow to build a Windows x64 NSIS installer.
@@ -41,7 +41,7 @@ The browser renderer cannot inspect the host filesystem or execute arbitrary she
 
 ## Known limitations
 
-This is an early desktop implementation, not yet a production-complete IDE. Tool detection is PATH-based; custom tool paths, richer compiler diagnostics, build configuration profiles, database drivers/connections, notebook kernels, shader GPU preview, plugin signing/isolation, full tab management, and broad language coverage still need implementation and testing. Some SDK integrations depend on the exact installed SDK version and project layout.
+This is an early desktop implementation, not yet a production-complete IDE. Tool detection is PATH-based; custom tool paths, richer compiler diagnostics, build configuration profiles, database drivers/connections, notebook kernels, shader GPU preview, plugin signing/isolation, full tab management, and broad language coverage still need implementation and testing. Kotlin is catalogued but intentionally not enabled as a native Runner yet because its common Windows launcher is a batch shim that needs a dedicated safe adapter. Some SDK integrations depend on the exact installed SDK version and project layout.
 
 A language being present in the catalog does not imply native execution support. The Runner registry in `desktop/main.cjs` is the authoritative list of executable file extensions in this build.
 
