@@ -18,7 +18,7 @@ const MAX_OUTPUT = 1024 * 1024;
 const TOOLCHAINS = {
   python: { command: "python", extensions: [".py"], type: "Interpreter", args: f => [f] },
   javascript: { command: "node", extensions: [".js", ".cjs", ".mjs"], type: "Runtime", args: f => [f] },
-  typescript: { command: "tsc", extensions: [".ts"], type: "Compiler", args: f => ["--target", "ES2022", "--module", "commonjs", "--outDir", path.dirname(f), f], after: f => ({ command: "node", args: [f.replace(/\.ts$/i, ".js")] }) },
+  typescript: { command: "tsc", extensions: [".ts"], type: "Compiler" },
   php: { command: "php", extensions: [".php"], type: "Interpreter", args: f => [f] },
   c: { command: "gcc", extensions: [".c"], type: "Compiler", build: (f, out) => ["-Wall", "-Wextra", f, "-o", out], output: true },
   cpp: { command: "g++", extensions: [".cc", ".cpp", ".cxx"], type: "Compiler", build: (f, out) => ["-std=c++17", "-Wall", "-Wextra", f, "-o", out], output: true },
@@ -28,7 +28,7 @@ const TOOLCHAINS = {
   ruby: { command: "ruby", extensions: [".rb"], type: "Interpreter", args: f => [f] },
   lua: { command: "lua", extensions: [".lua"], type: "Interpreter", args: f => [f] },
   powershell: { command: "pwsh", fallback: "powershell", extensions: [".ps1"], type: "Interpreter", args: f => ["-NoProfile", "-File", f] },
-  bash: { command: "bash", extensions: [".sh"], type: "Interpreter", args: f => [f] },
+  bash: { command: "bash", fallback: "sh", extensions: [".sh"], type: "Interpreter", args: f => [f] },
   r: { command: "Rscript", extensions: [".r", ".R"], type: "Interpreter", args: f => [f] },
   julia: { command: "julia", extensions: [".jl"], type: "Interpreter", args: f => [f] },
   perl: { command: "perl", extensions: [".pl"], type: "Interpreter", args: f => [f] },
@@ -113,6 +113,20 @@ async function runFile({ filePath, runId: requestedRunId }) {
   }
   const cwd = path.dirname(filePath);
   const runId = typeof requestedRunId === "string" ? requestedRunId : String(Date.now()) + "-" + Math.random().toString(16).slice(2);
+  if (id === "typescript") {
+    const tempDir = await fs.mkdtemp(path.join(cwd, ".myterminal-ts-"));
+    try {
+      const buildArgs = [...commandPrefix, "--target", "ES2022", "--module", "commonjs", "--outDir", tempDir, filePath];
+      const build = await runChild(commandPath, buildArgs, cwd, runId + "-build");
+      if (!build.success) return { ...build, phase: "build", language: id };
+      const nodePath = await resolveTool("javascript", TOOLCHAINS.javascript);
+      if (!nodePath) return { success: false, exitCode: -1, stdout: build.stdout, stderr: build.stderr, error: "Node.js is required to run compiled TypeScript.", phase: "run", language: id };
+      const jsPath = path.join(tempDir, path.basename(filePath).replace(/\.ts$/i, ".js"));
+      return { ...(await runChild(nodePath, [jsPath], cwd, runId)), phase: "run", language: id };
+    } finally {
+      await fs.rm(tempDir, { recursive: true, force: true });
+    }
+  }
   if (spec.project) {
     const projectDir = await fs.mkdtemp(path.join(os.tmpdir(), "myterminal-dotnet-"));
     const projectXml = '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>';
