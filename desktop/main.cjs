@@ -29,7 +29,7 @@ const TOOLCHAINS = {
   dart: { command: "dart", extensions: [".dart"], type: "Runtime", args: f => [f] },
   kotlin: { command: "kotlinc", extensions: [".kt"], type: "Compiler", build: (f, out) => [f, "-include-runtime", "-d", out], jar: true },
   swift: { command: "swift", extensions: [".swift"], type: "Runtime", args: f => [f] },
-  csharp: { command: "dotnet", extensions: [".cs"], type: "SDK / Build", args: f => ["run", f] },
+  csharp: { command: "dotnet", extensions: [".cs"], type: "SDK / Build", project: true },
   shell: { command: "sh", extensions: [".sh"], type: "Interpreter", args: f => [f] }
 };
 
