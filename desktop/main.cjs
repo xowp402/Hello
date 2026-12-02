@@ -11,6 +11,7 @@ const settingsPath = () => path.join(app.getPath("userData"), "settings.json");
 async function loadSettings() { try { const data = JSON.parse(await fs.readFile(settingsPath(), "utf8")); toolOverrides = data.toolOverrides || {}; } catch { toolOverrides = {}; } }
 async function saveSettings() { await fs.mkdir(path.dirname(settingsPath()), { recursive: true }); await fs.writeFile(settingsPath(), JSON.stringify({ toolOverrides }, null, 2), "utf8"); }
 async function resolveTool(id, spec) { const override = toolOverrides[id]; if (override) { try { const stat = await fs.stat(override); if (stat.isFile()) return override; } catch {} } return await locate(spec.command) || (spec.fallback ? await locate(spec.fallback) : null); }
+async function resolveJavaRuntime() { const found = await locate("java"); if (found) return found; const javac = toolOverrides.java; if (javac) { const candidate = path.join(path.dirname(javac), process.platform === "win32" ? "java.exe" : "java"); try { await fs.access(candidate); return candidate; } catch {} } return null; }
 const MAX_RUNTIME_MS = 30000;
 const MAX_OUTPUT = 1024 * 1024;
 
@@ -32,7 +33,6 @@ const TOOLCHAINS = {
   julia: { command: "julia", extensions: [".jl"], type: "Interpreter", args: f => [f] },
   perl: { command: "perl", extensions: [".pl"], type: "Interpreter", args: f => [f] },
   dart: { command: "dart", extensions: [".dart"], type: "Runtime", args: f => [f] },
-  kotlin: { command: "kotlinc", extensions: [".kt"], type: "Compiler", build: (f, out) => [f, "-include-runtime", "-d", out], jar: true },
   swift: { command: "swift", extensions: [".swift"], type: "Runtime", args: f => [f] },
   csharp: { command: "dotnet", extensions: [".cs"], type: "SDK / Build", project: true },
   shell: { command: "sh", extensions: [".sh"], type: "Interpreter", args: f => [f] }
@@ -100,8 +100,17 @@ async function runFile({ filePath, runId: requestedRunId }) {
   const id = Object.keys(TOOLCHAINS).find(key => TOOLCHAINS[key].extensions.map(x => x.toLowerCase()).includes(ext));
   if (!id) throw new Error("No native Runner is registered for this file extension.");
   const spec = TOOLCHAINS[id];
-  const commandPath = await resolveTool(id, spec);
+  let commandPath = await resolveTool(id, spec);
   if (!commandPath) throw new Error("Required tool not found: " + spec.command + ". Install it or add it to PATH, then restart MyTerminal.");
+  const commandPrefix = [];
+  if (id === "typescript" && /\.(cmd|bat)$/i.test(commandPath)) {
+    const tscEntry = path.join(path.dirname(commandPath), "node_modules", "typescript", "bin", "tsc");
+    try { await fs.access(tscEntry); } catch { throw new Error("The TypeScript command is a Windows script shim and its compiler entry point could not be located."); }
+    const nodePath = await resolveTool("javascript", TOOLCHAINS.javascript);
+    if (!nodePath) throw new Error("Node.js is required to launch the TypeScript compiler.");
+    commandPath = nodePath;
+    commandPrefix.push(tscEntry);
+  }
   const cwd = path.dirname(filePath);
   const runId = typeof requestedRunId === "string" ? requestedRunId : String(Date.now()) + "-" + Math.random().toString(16).slice(2);
   if (spec.project) {
@@ -117,19 +126,19 @@ async function runFile({ filePath, runId: requestedRunId }) {
     const buildArgs = spec.build(filePath, spec.jar ? path.join(tempDir, "program.jar") : out);
     const build = await runChild(commandPath, buildArgs, cwd, runId + "-build");
     if (!build.success) return { ...build, phase: "build", language: id };
-    if (spec.jar) return { ...(await runChild(await locate("java") || "java", ["-jar", path.join(tempDir, "program.jar")], cwd, runId)), phase: "run", language: id };
+    if (spec.jar) { const javaPath = await resolveJavaRuntime(); if (!javaPath) throw new Error("Java runtime is required to run the compiled Kotlin/JVM program."); return { ...(await runChild(javaPath, ["-jar", path.join(tempDir, "program.jar")], cwd, runId)), phase: "run", language: id }; }
     if (spec.java) {
       const cls = path.basename(filePath, ext);
-      return { ...(await runChild(await locate("java") || "java", ["-cp", tempDir, cls], cwd, runId)), phase: "run", language: id };
+      const javaPath = await resolveJavaRuntime(); if (!javaPath) throw new Error("Java runtime was not found. Configure the JDK path."); return { ...(await runChild(javaPath, ["-cp", tempDir, cls], cwd, runId)), phase: "run", language: id };
     }
     if (spec.output) return { ...(await runChild(out, [], cwd, runId)), phase: "run", language: id };
   }
-  const args = spec.args ? spec.args(filePath) : [];
+  const args = [...commandPrefix, ...(spec.args ? spec.args(filePath) : [])];
   const result = await runChild(commandPath, args, cwd, runId);
   if (!result.success) return { ...result, phase: spec.after ? "build" : "run", language: id };
   if (!spec.after) return { ...result, phase: "run", language: id };
   const next = spec.after(filePath);
-  const nextPath = await locate(next.command);
+  const nextPath = await resolveTool("javascript", TOOLCHAINS.javascript);
   if (!nextPath) return { success: false, exitCode: -1, stdout: result.stdout, stderr: result.stderr, error: "Required runtime not found: " + next.command, phase: "run", language: id };
   return { ...(await runChild(nextPath, next.args, cwd, runId)), phase: "run", language: id };
 }
