@@ -98,7 +98,7 @@ async function runFile({ filePath }) {
   const commandPath = await locate(spec.command) || (spec.fallback ? await locate(spec.fallback) : null);
   if (!commandPath) throw new Error("Required tool not found: " + spec.command + ". Install it or add it to PATH, then restart MyTerminal.");
   const cwd = path.dirname(filePath);
-  const runId = String(Date.now()) + "-" + Math.random().toString(16).slice(2);
+  const runId = typeof arguments[0]?.runId === "string" ? arguments[0].runId : String(Date.now()) + "-" + Math.random().toString(16).slice(2);
   if (spec.build) {
     const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "myterminal-"));
     const out = path.join(tempDir, process.platform === "win32" ? "program.exe" : "program");
