@@ -31,7 +31,7 @@ npm install
 npm run dist
 ```
 
-The installer is written to `release/`. GitHub Actions also builds it on pushes affecting the application and on manual workflow dispatch; download the installer from the workflow run's Artifacts section.
+The installer is written to `release/`. GitHub Actions also builds it on pushes affecting the application and on manual workflow dispatch; download the installer from the workflow run's Artifacts section. The current installer is unsigned, so Windows SmartScreen may show an unknown-publisher warning.
 
 ## Runner safety and execution boundaries
 
