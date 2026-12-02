@@ -1,39 +1,49 @@
 # MyTerminal
 
-A dark-first, multilingual developer-workspace prototype designed to sit alongside Notepad++.
+MyTerminal is a dark-first developer workspace designed to work alongside Notepad++. The repository now includes an Electron desktop shell and a first native Runner host in addition to the multilingual UI.
 
-## Included in this repository
+## Current implementation
 
-- Responsive three-column workspace with a collapsible Language Manager and Inspector.
-- Searchable, categorized catalog covering the 11 requested language/technology groups.
-- Language metadata: file extension, execution model, required toolchain, support level, and prerequisite state.
-- Honest capability states: browser execution, preview/display, host-dependent execution, and external-service requirements are not conflated.
-- File opening, in-browser editing, line numbers, preview mode, and text download.
-- Sandboxed browser JavaScript runner with captured console output.
-- Custom Runner metadata registration stored in browser local storage.
-- English/Persian UI toggle, RTL layout, and light/dark theme toggle.
+- Electron desktop application with context isolation, sandboxed renderer, and a narrow preload API.
+- Language Manager covering the requested 11 technology groups, search, filters, and per-language information.
+- Native file-open and save dialogs.
+- Host prerequisite discovery using PATH lookup.
+- Native Runner execution for a starter set: Python, JavaScript/Node.js, TypeScript (tsc + Node.js), PHP, C, C++, Java, Go, Rust, Ruby, Lua, PowerShell, Bash, R, Julia, Perl, Dart, Kotlin, Swift, and C#/.NET.
+- Compiler/build flows for C, C++, Rust, Java, Kotlin, and C#; TypeScript compiles before launching Node.js.
+- Run/Stop controls, captured stdout/stderr, per-process timeout, and bounded output capture.
+- Browser preview for HTML/CSS and a sandboxed browser JavaScript fallback.
+- Persian/English UI toggle, RTL layout, light/dark theme, and custom Runner metadata registration.
+- GitHub Actions workflow to build a Windows x64 NSIS installer.
 
-## Run the prototype
+## Run in development
 
-No build step is needed. Open `index.html` in a modern browser, or serve this directory with any static HTTP server.
+Requires Node.js 22+ and npm.
 
-## Important execution boundary
+```powershell
+npm install
+npm start
+```
 
-This repository currently contains a **frontend prototype**, not a native desktop execution engine. The browser can run JavaScript in a sandboxed iframe and render HTML/CSS previews. Other languages are catalogued with their real execution requirements, but are not claimed to be runnable until a trusted desktop Runner host detects and invokes the relevant interpreter, compiler, SDK, database, or external service.
+## Build the Windows installer
 
-The custom Runner form currently stores metadata only. It does not execute arbitrary shell commands. A future desktop host should provide:
-1. Runtime/toolchain discovery and version reporting.
-2. A permissioned Runner API with explicit working directory and environment.
-3. Build/run/stop lifecycle and streamed stdout/stderr.
-4. Plugin manifests, validation, and trust controls.
-5. Database connection profiles stored securely outside browser local storage.
+```powershell
+npm install
+npm run dist
+```
 
-## Keyboard shortcuts
+The installer is written to `release/`. GitHub Actions also builds it on pushes affecting the application and on manual workflow dispatch; download the installer from the workflow run's Artifacts section.
 
-- `Ctrl/Cmd + K`: focus language search
-- `Ctrl/Cmd + O`: open a file
-- `Ctrl/Cmd + R`: run the current file when a supported browser runner exists
-- `Ctrl/Cmd + Enter`: run from the editor
+## Runner safety and execution boundaries
+
+Native programs are launched as child processes with `shell: false` and an explicit executable/argument list. However, **native code is not sandboxed**: a program launched by MyTerminal runs with the same Windows account permissions as the user. Only run code you trust. The 30-second process timeout and output cap are reliability controls, not a security sandbox.
+
+The browser renderer cannot inspect the host filesystem or execute arbitrary shell commands. Native capabilities are exposed through a limited preload bridge. Custom Runner registration currently stores metadata only; it does not execute user-supplied command templates.
+
+## Known limitations
+
+This is an early desktop implementation, not yet a production-complete IDE. Tool detection is PATH-based; custom tool paths, richer compiler diagnostics, build configuration profiles, database drivers/connections, notebook kernels, shader GPU preview, plugin signing/isolation, full tab management, and broad language coverage still need implementation and testing. Some SDK integrations depend on the exact installed SDK version and project layout.
+
+A language being present in the catalog does not imply native execution support. The Runner registry in `desktop/main.cjs` is the authoritative list of executable file extensions in this build.
 
 ## Project structure
 
@@ -42,9 +52,15 @@ The custom Runner form currently stores metadata only. It does not execute arbit
 ├── index.html
 ├── styles.css
 ├── app.js
+├── desktop/
+│   ├── main.cjs
+│   └── preload.cjs
+├── .github/workflows/
+│   └── windows-build.yml
+├── package.json
 └── README.md
 ```
 
-## Current status
+## Current version
 
-Version 0.1.0 — interactive frontend foundation. Native host execution, real prerequisite scanning, compiler integration, database drivers, notebook kernels, shader GPU tooling, and production plugin isolation remain future implementation work.
+0.2.0 — first Electron desktop host and native Runner integration. The Windows installer workflow must complete successfully before a distributable installer is considered verified.
