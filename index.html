@@ -44,12 +44,12 @@
         <section class="welcome-view" id="welcomeView">
           <div class="welcome-content">
             <div class="hero-mark">›<span>_</span></div>
-            <div class="eyebrow">DEVELOPER WORKSPACE · 0.1.0</div>
+            <div class="eyebrow">DEVELOPER WORKSPACE · 0.2.0</div>
             <h1 data-i18n="heroTitle">One workspace.<br><span>Many languages.</span></h1>
             <p class="hero-copy" data-i18n="heroCopy">Explore language support, inspect prerequisites, and run what your environment can genuinely execute.</p>
             <div class="welcome-actions"><button class="primary-btn" id="heroOpen">＋ <span data-i18n="openFile">Open a file</span></button><button class="secondary-btn" id="browseLanguages" data-i18n="browseCatalog">Browse language catalog</button></div>
             <div class="quick-stats"><div><strong id="statLanguages">0</strong><span data-i18n="catalogued">Catalogued</span></div><div><strong>11</strong><span data-i18n="groups">Groups</span></div><div><strong>1</strong><span data-i18n="browserRunner">Browser runner</span></div></div>
-            <div class="notice"><span class="notice-icon">ⓘ</span><span data-i18n="honestyNote">This UI does not claim that a compiler or runtime is installed. Host-tool detection and native execution require the desktop runner service.</span></div>
+            <div class="notice"><span class="notice-icon">ⓘ</span><span data-i18n="honestyNote">Browser-only mode cannot inspect host tools. Install the desktop application to detect prerequisites and run supported native languages.</span></div>
           </div>
         </section>
 
@@ -85,7 +85,7 @@
       <div class="modal-actions"><button class="secondary-btn" value="cancel" data-i18n="cancel">Cancel</button><button class="primary-btn" id="saveRunner" value="default" data-i18n="registerRunner">Register runner</button></div>
     </form>
   </dialog>
-  <dialog id="aboutDialog" class="modal"><form method="dialog"><div class="modal-head"><h2>About MyTerminal</h2><button class="icon-btn" value="cancel">×</button></div><p>MyTerminal is an extensible developer workspace prototype. It separates syntax recognition, display, browser execution, and host-dependent execution instead of treating them as the same capability.</p><p class="modal-note">Version 0.1.0 · Static frontend prototype · No host runtime service connected</p><div class="modal-actions"><button class="primary-btn" value="cancel">Close</button></div></form></dialog>
+  <dialog id="aboutDialog" class="modal"><form method="dialog"><div class="modal-head"><h2>About MyTerminal</h2><button class="icon-btn" value="cancel">×</button></div><p>MyTerminal is an extensible developer workspace with a native desktop Runner. It separates file recognition, preview, browser execution, and host-dependent execution instead of treating them as the same capability.</p><p class="modal-note">Version 0.2.0 · Electron desktop beta · Native Runner coverage depends on installed toolchains</p><div class="modal-actions"><button class="primary-btn" value="cancel">Close</button></div></form></dialog>
   <script src="app.js"></script>
 </body>
 </html>
