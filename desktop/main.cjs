@@ -137,7 +137,7 @@ ipcMain.handle("tools:detect", detectAll);
 ipcMain.handle("tools:choosePath", async (_event, { toolId }) => {
   const spec = TOOLCHAINS[toolId];
   if (!spec) throw new Error("Unknown toolchain identifier.");
-  const result = await dialog.showOpenDialog(win, { properties: ["openFile"], filters: process.platform === "win32" ? [{ name: "Executable", extensions: ["exe", "cmd", "bat"] }, { name: "All files", extensions: ["*"] }] : [{ name: "All files", extensions: ["*"] }] });
+  const result = await dialog.showOpenDialog(win, { properties: ["openFile"], filters: process.platform === "win32" ? [{ name: "Executable", extensions: ["exe"] }, { name: "All files", extensions: ["*"] }] : [{ name: "All files", extensions: ["*"] }] });
   if (result.canceled || !result.filePaths[0]) return null;
   toolOverrides[toolId] = result.filePaths[0];
   await saveSettings();
