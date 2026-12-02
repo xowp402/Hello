@@ -1,0 +1,39 @@
+{
+  "name": "myterminal",
+  "version": "0.2.0",
+  "description": "A multilingual developer workspace with a secure native runner host",
+  "main": "desktop/main.cjs",
+  "author": "MyTerminal",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis",
+    "dist:dir": "electron-builder --win dir"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.myterminal.desktop",
+    "productName": "MyTerminal",
+    "directories": { "output": "release" },
+    "files": [
+      "index.html",
+      "styles.css",
+      "app.js",
+      "desktop/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "artifactName": "MyTerminal-Setup-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
