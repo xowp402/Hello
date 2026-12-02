@@ -135,7 +135,13 @@ ipcMain.handle("file:save", async (_event, { filePath, content, suggestedName })
   return { filePath: target, name: path.basename(target) };
 });
 ipcMain.handle("runner:run", async (_event, payload) => runFile(payload));
-ipcMain.handle("runner:stop", (_event, { runId }) => {\n  let stopped = false;\n  for (const [key, child] of running.entries()) {\n    if (key === runId || key.startsWith(runId + "-")) { child.kill(); stopped = true; }\n  }\n  return stopped;\n});
+ipcMain.handle("runner:stop", (_event, { runId }) => {
+  let stopped = false;
+  for (const [key, child] of running.entries()) {
+    if (key === runId || key.startsWith(runId + "-")) { child.kill(); stopped = true; }
+  }
+  return stopped;
+});
 ipcMain.handle("shell:openExternal", (_event, url) => {
   if (typeof url !== "string" || !/^https:\/\//i.test(url)) throw new Error("Only HTTPS links are allowed.");
   return shell.openExternal(url);
