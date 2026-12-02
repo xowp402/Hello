@@ -4,3 +4,11 @@
 .file-tab .tab-close{width:20px;height:20px;border:0;border-radius:4px;background:transparent;color:var(--dim);font-size:15px;line-height:1;display:grid;place-items:center}
 .file-tab .tab-close:hover{background:#3a2528;color:#ffaaaa}
 .primary-btn:disabled,.secondary-btn:disabled{opacity:.45;cursor:not-allowed}
+
+.titlebar{-webkit-app-region:drag}
+.titlebar button,.titlebar input,.titlebar a{-webkit-app-region:no-drag}
+.window-controls{display:flex;align-items:stretch;height:100%;margin-left:4px;-webkit-app-region:no-drag}
+.window-controls[hidden]{display:none}
+.window-control{width:43px;border:0;border-radius:0;background:transparent;color:var(--muted);font-size:15px}
+.window-control:hover{background:var(--surface);color:var(--text)}
+.window-control.close:hover{background:#b91c1c;color:white}
