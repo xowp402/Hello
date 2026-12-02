@@ -99,6 +99,13 @@ async function runFile({ filePath, runId: requestedRunId }) {
   if (!commandPath) throw new Error("Required tool not found: " + spec.command + ". Install it or add it to PATH, then restart MyTerminal.");
   const cwd = path.dirname(filePath);
   const runId = typeof requestedRunId === "string" ? requestedRunId : String(Date.now()) + "-" + Math.random().toString(16).slice(2);
+  if (spec.project) {
+    const projectDir = await fs.mkdtemp(path.join(os.tmpdir(), "myterminal-dotnet-"));
+    const projectXml = '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>';
+    await fs.writeFile(path.join(projectDir, "MyTerminalRun.csproj"), projectXml, "utf8");
+    await fs.copyFile(filePath, path.join(projectDir, "Program.cs"));
+    return { ...(await runChild(commandPath, ["run", "--project", projectDir, "--configuration", "Release", "--no-launch-profile"], cwd, runId)), phase: "build-and-run", language: id };
+  }
   if (spec.build) {
     const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "myterminal-"));
     const out = path.join(tempDir, process.platform === "win32" ? "program.exe" : "program");
@@ -114,7 +121,11 @@ async function runFile({ filePath, runId: requestedRunId }) {
   }
   const args = spec.args ? spec.args(filePath) : [];
   const result = await runChild(commandPath, args, cwd, runId);
-  return { ...result, phase: "run", language: id };
+  if (!result.success || !spec.after) return { ...result, phase: "run", language: id };
+  const next = spec.after(filePath);
+  const nextPath = await locate(next.command);
+  if (!nextPath) return { success: false, exitCode: -1, stdout: result.stdout, stderr: result.stderr, error: "Required runtime not found: " + next.command, phase: "run", language: id };
+  return { ...(await runChild(nextPath, next.args, cwd, runId)), phase: "run", language: id };
 }
 ipcMain.handle("app:info", () => ({ version: app.getVersion(), platform: process.platform, arch: process.arch }));
 ipcMain.handle("tools:detect", detectAll);
