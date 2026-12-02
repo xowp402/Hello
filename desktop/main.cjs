@@ -129,7 +129,7 @@ async function runFile({ filePath, runId: requestedRunId }) {
   }
   if (spec.project) {
     const projectDir = await fs.mkdtemp(path.join(os.tmpdir(), "myterminal-dotnet-"));
-    const projectXml = '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>';
+    const sdkInfo = await runChild(commandPath, ["--list-sdks"], cwd, runId + "-sdk");\n    const sdkVersion = sdkInfo.stdout.match(/(\\d+)\\.\\d+\\.\\d+/);\n    const targetFramework = sdkVersion ? "net" + sdkVersion[1] + ".0" : "net8.0";\n    const projectXml = '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>' + targetFramework + '</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>';
     await fs.writeFile(path.join(projectDir, "MyTerminalRun.csproj"), projectXml, "utf8");
     await fs.copyFile(filePath, path.join(projectDir, "Program.cs"));
     return { ...(await runChild(commandPath, ["run", "--project", projectDir, "--configuration", "Release", "--no-launch-profile"], cwd, runId)), phase: "build-and-run", language: id };
