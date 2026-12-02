@@ -19,6 +19,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Validate JavaScript syntax
+        run: |
+          node --check app.js
+          node --check desktop/main.cjs
+          node --check desktop/preload.cjs
       - name: Install dependencies
         run: npm install
       - name: Package Windows installer
