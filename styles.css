@@ -12,3 +12,6 @@
 .window-control{width:43px;border:0;border-radius:0;background:transparent;color:var(--muted);font-size:15px}
 .window-control:hover{background:var(--surface);color:var(--text)}
 .window-control.close:hover{background:#b91c1c;color:white}
+
+.execution-badge{font-size:8px;line-height:1.2;padding:2px 4px;border:1px solid var(--border);border-radius:3px;color:var(--dim);white-space:nowrap;max-width:54px;overflow:hidden;text-overflow:ellipsis}
+.language-row .extension{max-width:42px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
