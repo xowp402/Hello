@@ -59,7 +59,7 @@ async function detectAll() {
 }
 function makeWindow() {
   win = new BrowserWindow({
-    width: 1440, height: 900, minWidth: 920, minHeight: 620,
+    width: 1440, height: 900, minWidth: 920, minHeight: 620,\n    frame: false,
     backgroundColor: "#0e1116",
     title: "MyTerminal",
     webPreferences: {
@@ -69,7 +69,7 @@ function makeWindow() {
       sandbox: true
     }
   });
-  win.loadFile(path.join(__dirname, "..", "index.html"));
+  win.on("maximize", () => send("window:state", { maximized: true }));\n  win.on("unmaximize", () => send("window:state", { maximized: false }));\n  win.loadFile(path.join(__dirname, "..", "index.html"));
 }
 function runChild(command, args, cwd, runId, timeout = MAX_RUNTIME_MS) {
   return new Promise(resolve => {
@@ -160,6 +160,10 @@ async function runFile({ filePath, runId: requestedRunId }) {
   return { ...(await runChild(nextPath, next.args, cwd, runId)), phase: "run", language: id };
 }
 ipcMain.handle("app:info", () => ({ version: app.getVersion(), platform: process.platform, arch: process.arch }));
+ipcMain.handle("window:minimize", () => win.minimize());
+ipcMain.handle("window:toggleMaximize", () => { if (win.isMaximized()) win.unmaximize(); else win.maximize(); return win.isMaximized(); });
+ipcMain.handle("window:close", () => win.close());
+ipcMain.handle("window:isMaximized", () => win.isMaximized());
 ipcMain.handle("tools:detect", detectAll);
 ipcMain.handle("tools:choosePath", async (_event, { toolId }) => {
   const spec = TOOLCHAINS[toolId];
