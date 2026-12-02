@@ -173,4 +173,5 @@ ipcMain.handle("shell:openExternal", (_event, url) => {
   return shell.openExternal(url);
 });
 app.whenReady().then(async () => { await loadSettings(); makeWindow(); app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) makeWindow(); }); });
+app.on("before-quit", () => { for (const child of running.values()) child.kill(); });
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
