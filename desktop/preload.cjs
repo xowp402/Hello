@@ -1,6 +1,11 @@
 const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("myterminal", Object.freeze({
-  getInfo: () => ipcRenderer.invoke("app:info"),\n  minimizeWindow: () => ipcRenderer.invoke("window:minimize"),\n  toggleMaximize: () => ipcRenderer.invoke("window:toggleMaximize"),\n  closeWindow: () => ipcRenderer.invoke("window:close"),\n  isMaximized: () => ipcRenderer.invoke("window:isMaximized"),\n  onWindowState: callback => { const handler = (_event, data) => callback(data); ipcRenderer.on("window:state", handler); return () => ipcRenderer.removeListener("window:state", handler); },
+  getInfo: () => ipcRenderer.invoke("app:info"),
+  minimizeWindow: () => ipcRenderer.invoke("window:minimize"),
+  toggleMaximize: () => ipcRenderer.invoke("window:toggleMaximize"),
+  closeWindow: () => ipcRenderer.invoke("window:close"),
+  isMaximized: () => ipcRenderer.invoke("window:isMaximized"),
+  onWindowState: callback => { const handler = (_event, data) => callback(data); ipcRenderer.on("window:state", handler); return () => ipcRenderer.removeListener("window:state", handler); },
   detectTools: () => ipcRenderer.invoke("tools:detect"),
   chooseToolPath: payload => ipcRenderer.invoke("tools:choosePath", payload),
   openFile: () => ipcRenderer.invoke("file:open"),
