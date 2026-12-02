@@ -126,7 +126,7 @@ async function runFile({ filePath, runId: requestedRunId }) {
   }
   const args = spec.args ? spec.args(filePath) : [];
   const result = await runChild(commandPath, args, cwd, runId);
-  if (!result.success || !spec.after) return { ...result, phase: "run", language: id };
+  if (!result.success) return { ...result, phase: spec.after ? "build" : "run", language: id };\n  if (!spec.after) return { ...result, phase: "run", language: id };
   const next = spec.after(filePath);
   const nextPath = await locate(next.command);
   if (!nextPath) return { success: false, exitCode: -1, stdout: result.stdout, stderr: result.stderr, error: "Required runtime not found: " + next.command, phase: "run", language: id };
