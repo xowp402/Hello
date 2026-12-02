@@ -10,6 +10,10 @@ on:
       - "desktop/**"
       - "package.json"
       - ".github/workflows/windows-build.yml"
+concurrency:
+  group: myterminal-windows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: windows-latest
