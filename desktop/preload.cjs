@@ -1,7 +1,7 @@
 const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("myterminal", Object.freeze({
   getInfo: () => ipcRenderer.invoke("app:info"),
-  detectTools: () => ipcRenderer.invoke("tools:detect"),
+  detectTools: () => ipcRenderer.invoke("tools:detect"),\n  chooseToolPath: payload => ipcRenderer.invoke("tools:choosePath", payload),
   openFile: () => ipcRenderer.invoke("file:open"),
   saveFile: payload => ipcRenderer.invoke("file:save", payload),
   runFile: payload => ipcRenderer.invoke("runner:run", payload),
