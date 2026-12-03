@@ -82,6 +82,13 @@ window.myterminal.onRunnerData(data => {
   streamedOutput = true;
   appendOutput(data.text, data.stream === "stderr" ? "stderr" : "");
 });
+window.myterminal.onLaunchFile(file => {
+  if (!file) return;
+  showFile(file);
+  clearOutput();
+  appendOutput("فایل از Notepad++ دریافت شد: " + file.filePath + "\\n", "system");
+  setStatus("فایل آماده اجراست", "");
+});
 window.addEventListener("DOMContentLoaded", async () => {
   $("#openFile").addEventListener("click", openFile);
   $("#runFile").addEventListener("click", runFile);
