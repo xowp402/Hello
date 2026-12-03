@@ -1,21 +1,35 @@
 # MyTerminal
 
-MyTerminal is a dark-first developer workspace designed to work alongside Notepad++. The repository now includes an Electron desktop shell and a first native Runner host in addition to the multilingual UI.
+MyTerminal is a small Windows code runner designed to work beside Notepad++. Notepad++ remains the editor; MyTerminal only receives a source-file path, runs the matching local interpreter or compiler, and displays standard output and errors.
 
-## Current implementation
+## What the app does
 
-- Electron desktop application with context isolation, sandboxed renderer, and a narrow preload API.
-- Language Manager covering the requested 11 technology groups, search, filters, and per-language information.
-- Native file-open and save dialogs.
-- Host prerequisite discovery using PATH lookup, plus per-user executable-path overrides through the native file picker.
-- Native Runner execution for a starter set: Python, JavaScript/Node.js, TypeScript (tsc + Node.js), PHP, C, C++, Java, Go, Rust, Ruby, Lua, PowerShell, Bash, R, Julia, Perl, Dart, Swift, and C#/.NET.
-- Compiler/build flows for C, C++, Rust, Java, Kotlin, and C#; TypeScript compiles before launching Node.js.
-- Run/Stop controls, live stdout/stderr streaming, Output / Problems / Build Log tabs, log export, per-process timeout, and bounded output capture.
-- Sandboxed previews for HTML/CSS, Markdown rendering, read-only Jupyter Notebook inspection, and a basic WebGL1 GLSL fragment-shader preview; browser JavaScript fallback.
-- Persian/English UI toggle, RTL layout, light/dark theme, and custom Runner metadata registration.
-- GitHub Actions workflow to build a Windows x64 NSIS installer.
+- One compact window: open file, Run, Stop, output console, and status.
+- No code editor, project explorer, sidebars, language catalog, or workspace panels.
+- Open a source file directly, or launch MyTerminal with a file path from Notepad++.
+- Detects the file extension and selects a registered local toolchain.
+- Streams stdout and stderr into the output window.
+- Stops the active process and reports its exit code.
+- Supports a 30-second execution timeout and bounded output capture.
+- Uses the local tools already installed on the computer; it does not bundle programming language runtimes.
 
-## Run in development
+## Launching from Notepad++
+
+After extracting the portable ZIP, use Notepad++ > Run > Run and enter the path to your MyTerminal.exe followed by the current file path. For example:
+
+```text
+"F:\\Tools\\MyTerminal\\MyTerminal.exe" "$(FULL_CURRENT_PATH)"
+```
+
+Save the source file in Notepad++ before running it so MyTerminal receives the latest contents. The exact MyTerminal.exe path depends on where the portable folder was extracted.
+
+## Currently registered native runners
+
+Python, JavaScript/Node.js, TypeScript (tsc + Node.js), PHP, C, C++, Java, Go, Rust, Ruby, Lua, PowerShell, Bash, R, Julia, Perl, Dart, Swift, and C#/.NET.
+
+The corresponding runtime/compiler must already be installed and available through PATH. The runner registry in `desktop/main.cjs` is the authoritative list. A catalog entry or file extension outside that registry is not executable in this version.
+
+## Development
 
 Requires Node.js 22+ and npm.
 
@@ -24,26 +38,26 @@ npm install
 npm start
 ```
 
-## Build the Windows installer
+Build the portable Windows application folder:
 
 ```powershell
 npm install
-npm run dist
+npm run dist:dir
 ```
 
-The installer is written to `release/`. GitHub Actions also builds it on pushes affecting the application and on manual workflow dispatch; download the installer from the workflow run's Artifacts section. The current installer is unsigned, so Windows SmartScreen may show an unknown-publisher warning.
+The packaged application is produced under `release/win-unpacked/`. GitHub Actions creates a ZIP containing the complete portable folder. Extract the ZIP and run `MyTerminal.exe`; do not move the EXE out of its accompanying `resources` folder.
 
-## Runner safety and execution boundaries
+## Execution and safety
 
-Native programs are launched as child processes with `shell: false` and an explicit executable/argument list. However, **native code is not sandboxed**: a program launched by MyTerminal runs with the same Windows account permissions as the user. Only run code you trust. The 30-second process timeout and output cap are reliability controls, not a security sandbox.
-
-The browser renderer cannot inspect the host filesystem or execute arbitrary shell commands. Native capabilities are exposed through a limited preload bridge. Custom Runner registration currently stores metadata only; it does not execute user-supplied command templates.
+Native programs are launched as child processes with `shell: false` and an explicit executable/argument list. However, **native code is not sandboxed**: a program launched by MyTerminal runs with the same Windows account permissions as the user. Only run source code you understand and trust. The timeout and output cap are reliability controls, not a security sandbox.
 
 ## Known limitations
 
-This is an early desktop implementation, not yet a production-complete IDE. Tool detection is PATH-based; custom tool paths, richer compiler diagnostics, build configuration profiles, database drivers/connections, notebook kernel execution, advanced shader tooling (HLSL/WGSL/ShaderLab), plugin signing/isolation, syntax-highlighted editing, and broad language coverage still need implementation and testing. Kotlin is catalogued but intentionally not enabled as a native Runner yet because its common Windows launcher is a batch shim that needs a dedicated safe adapter. Some SDK integrations depend on the exact installed SDK version and project layout.
-
-A language being present in the catalog does not imply native execution support. The Runner registry in `desktop/main.cjs` is the authoritative list of executable file extensions in this build.
+- This version is a focused runner, not an IDE or source-code editor.
+- HTML/CSS preview, database sessions, notebook kernels, and interactive terminal input are not included in this minimal runner build.
+- The process output panel captures stdout and stderr; programs requiring a full interactive terminal may need to be run in their own console.
+- Tool discovery relies on PATH. Some language toolchains or project-based builds may require additional setup.
+- The portable Windows build is unsigned; Windows SmartScreen may show an unknown-publisher warning.
 
 ## Project structure
 
@@ -60,7 +74,3 @@ A language being present in the catalog does not imply native execution support.
 ├── package.json
 └── README.md
 ```
-
-## Current version
-
-0.2.0 — first Electron desktop host and native Runner integration. The Windows installer workflow must complete successfully before a distributable installer is considered verified.
