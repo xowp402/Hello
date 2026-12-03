@@ -7,14 +7,19 @@ const os = require("node:os");
 let win;
 const running = new Map();
 let toolOverrides = {};
+let pendingLaunchFile = findLaunchFile(process.argv.slice(1));
 const settingsPath = () => path.join(app.getPath("userData"), "settings.json");
+
+function findLaunchFile(args) {
+  const supported = /\.(py|js|cjs|mjs|ts|php|c|cc|cpp|cxx|java|go|rs|rb|lua|ps1|sh|r|jl|pl|dart|swift|cs|html|htm)$/i;
+  return args.find(value => typeof value === "string" && path.isAbsolute(value) && supported.test(value)) || null;
+}
 async function loadSettings() { try { const data = JSON.parse(await fs.readFile(settingsPath(), "utf8")); toolOverrides = data.toolOverrides || {}; } catch { toolOverrides = {}; } }
 async function saveSettings() { await fs.mkdir(path.dirname(settingsPath()), { recursive: true }); await fs.writeFile(settingsPath(), JSON.stringify({ toolOverrides }, null, 2), "utf8"); }
 async function resolveTool(id, spec) { const override = toolOverrides[id]; if (override) { try { const stat = await fs.stat(override); if (stat.isFile()) return override; } catch {} } return await locate(spec.command) || (spec.fallback ? await locate(spec.fallback) : null); }
 async function resolveJavaRuntime() { const found = await locate("java"); if (found) return found; const javac = toolOverrides.java; if (javac) { const candidate = path.join(path.dirname(javac), process.platform === "win32" ? "java.exe" : "java"); try { await fs.access(candidate); return candidate; } catch {} } return null; }
 const MAX_RUNTIME_MS = 30000;
 const MAX_OUTPUT = 1024 * 1024;
-
 const TOOLCHAINS = {
   python: { command: "python", extensions: [".py"], type: "Interpreter", args: f => [f] },
   javascript: { command: "node", extensions: [".js", ".cjs", ".mjs"], type: "Runtime", args: f => [f] },
@@ -38,9 +43,7 @@ const TOOLCHAINS = {
   shell: { command: "sh", extensions: [".sh"], type: "Interpreter", args: f => [f] }
 };
 
-function send(channel, payload) {
-  if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
-}
+function send(channel, payload) { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); }
 function locate(command) {
   return new Promise(resolve => {
     const finder = process.platform === "win32" ? "where.exe" : "which";
@@ -59,19 +62,13 @@ async function detectAll() {
 }
 function makeWindow() {
   win = new BrowserWindow({
-    width: 1440, height: 900, minWidth: 920, minHeight: 620,
-    frame: false,
-    backgroundColor: "#0e1116",
-    title: "MyTerminal",
+    width: 900, height: 620, minWidth: 560, minHeight: 380,
+    frame: false, backgroundColor: "#111318", title: "MyTerminal",
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true
+      contextIsolation: true, nodeIntegration: false, sandbox: true
     }
   });
-  win.on("maximize", () => send("window:state", { maximized: true }));
-  win.on("unmaximize", () => send("window:state", { maximized: false }));
   win.loadFile(path.join(__dirname, "..", "index.html"));
 }
 function runChild(command, args, cwd, runId, timeout = MAX_RUNTIME_MS) {
@@ -81,9 +78,7 @@ function runChild(command, args, cwd, runId, timeout = MAX_RUNTIME_MS) {
     running.set(runId, child);
     const finish = result => {
       if (finished) return;
-      finished = true;
-      clearTimeout(timer);
-      running.delete(runId);
+      finished = true; clearTimeout(timer); running.delete(runId);
       resolve({ ...result, stdout, stderr });
     };
     const append = (current, chunk) => (current + chunk.toString()).slice(-MAX_OUTPUT);
@@ -91,10 +86,7 @@ function runChild(command, args, cwd, runId, timeout = MAX_RUNTIME_MS) {
     child.stderr.on("data", chunk => { stderr = append(stderr, chunk); send("runner:data", { runId, stream: "stderr", text: chunk.toString() }); });
     child.on("error", error => finish({ success: false, exitCode: -1, error: error.message }));
     child.on("close", code => finish({ success: code === 0, exitCode: code }));
-    const timer = setTimeout(() => {
-      child.kill();
-      finish({ success: false, exitCode: -1, timedOut: true, error: "Execution timed out after 30 seconds." });
-    }, timeout);
+    const timer = setTimeout(() => { child.kill(); finish({ success: false, exitCode: -1, timedOut: true, error: "Execution timed out after 30 seconds." }); }, timeout);
   });
 }
 async function runFile({ filePath, runId: requestedRunId }) {
@@ -111,24 +103,20 @@ async function runFile({ filePath, runId: requestedRunId }) {
     try { await fs.access(tscEntry); } catch { throw new Error("The TypeScript command is a Windows script shim and its compiler entry point could not be located."); }
     const nodePath = await resolveTool("javascript", TOOLCHAINS.javascript);
     if (!nodePath) throw new Error("Node.js is required to launch the TypeScript compiler.");
-    commandPath = nodePath;
-    commandPrefix.push(tscEntry);
+    commandPath = nodePath; commandPrefix.push(tscEntry);
   }
   const cwd = path.dirname(filePath);
   const runId = typeof requestedRunId === "string" ? requestedRunId : String(Date.now()) + "-" + Math.random().toString(16).slice(2);
   if (id === "typescript") {
     const tempDir = await fs.mkdtemp(path.join(cwd, ".myterminal-ts-"));
     try {
-      const buildArgs = [...commandPrefix, "--target", "ES2022", "--module", "commonjs", "--outDir", tempDir, filePath];
-      const build = await runChild(commandPath, buildArgs, cwd, runId + "-build");
+      const build = await runChild(commandPath, [...commandPrefix, "--target", "ES2022", "--module", "commonjs", "--outDir", tempDir, filePath], cwd, runId + "-build");
       if (!build.success) return { ...build, phase: "build", language: id };
       const nodePath = await resolveTool("javascript", TOOLCHAINS.javascript);
       if (!nodePath) return { success: false, exitCode: -1, stdout: build.stdout, stderr: build.stderr, error: "Node.js is required to run compiled TypeScript.", phase: "run", language: id };
       const jsPath = path.join(tempDir, path.basename(filePath).replace(/\.ts$/i, ".js"));
       return { ...(await runChild(nodePath, [jsPath], cwd, runId)), phase: "run", language: id };
-    } finally {
-      await fs.rm(tempDir, { recursive: true, force: true });
-    }
+    } finally { await fs.rm(tempDir, { recursive: true, force: true }); }
   }
   if (spec.project) {
     const projectDir = await fs.mkdtemp(path.join(os.tmpdir(), "myterminal-dotnet-"));
@@ -143,38 +131,38 @@ async function runFile({ filePath, runId: requestedRunId }) {
   if (spec.build) {
     const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "myterminal-"));
     const out = path.join(tempDir, process.platform === "win32" ? "program.exe" : "program");
-    const buildArgs = spec.build(filePath, spec.jar ? path.join(tempDir, "program.jar") : out);
-    const build = await runChild(commandPath, buildArgs, cwd, runId + "-build");
+    const build = await runChild(commandPath, spec.build(filePath, out), cwd, runId + "-build");
     if (!build.success) return { ...build, phase: "build", language: id };
-    if (spec.jar) { const javaPath = await resolveJavaRuntime(); if (!javaPath) throw new Error("Java runtime is required to run the compiled Kotlin/JVM program."); return { ...(await runChild(javaPath, ["-jar", path.join(tempDir, "program.jar")], cwd, runId)), phase: "run", language: id }; }
     if (spec.java) {
       const cls = path.basename(filePath, ext);
-      const javaPath = await resolveJavaRuntime(); if (!javaPath) throw new Error("Java runtime was not found. Configure the JDK path."); return { ...(await runChild(javaPath, ["-cp", tempDir, cls], cwd, runId)), phase: "run", language: id };
+      const javaPath = await resolveJavaRuntime();
+      if (!javaPath) throw new Error("Java runtime was not found. Configure the JDK path.");
+      return { ...(await runChild(javaPath, ["-cp", tempDir, cls], cwd, runId)), phase: "run", language: id };
     }
-    if (spec.output) return { ...(await runChild(out, [], cwd, runId)), phase: "run", language: id };
+    return { ...(await runChild(out, [], cwd, runId)), phase: "run", language: id };
   }
-  const args = [...commandPrefix, ...(spec.args ? spec.args(filePath) : [])];
-  const result = await runChild(commandPath, args, cwd, runId);
-  if (!result.success) return { ...result, phase: spec.after ? "build" : "run", language: id };
-  if (!spec.after) return { ...result, phase: "run", language: id };
-  const next = spec.after(filePath);
-  const nextPath = await resolveTool("javascript", TOOLCHAINS.javascript);
-  if (!nextPath) return { success: false, exitCode: -1, stdout: result.stdout, stderr: result.stderr, error: "Required runtime not found: " + next.command, phase: "run", language: id };
-  return { ...(await runChild(nextPath, next.args, cwd, runId)), phase: "run", language: id };
+  const result = await runChild(commandPath, [...commandPrefix, ...(spec.args ? spec.args(filePath) : [])], cwd, runId);
+  return { ...result, phase: "run", language: id };
 }
+
+ipcMain.handle("app:launchFile", async () => {
+  const candidate = pendingLaunchFile;
+  pendingLaunchFile = null;
+  if (!candidate) return null;
+  try { const stat = await fs.stat(candidate); if (!stat.isFile()) return null; return { filePath: candidate, name: path.basename(candidate) }; }
+  catch { return null; }
+});
 ipcMain.handle("app:info", () => ({ version: app.getVersion(), platform: process.platform, arch: process.arch }));
 ipcMain.handle("window:minimize", () => win.minimize());
 ipcMain.handle("window:toggleMaximize", () => { if (win.isMaximized()) win.unmaximize(); else win.maximize(); return win.isMaximized(); });
 ipcMain.handle("window:close", () => win.close());
-ipcMain.handle("window:isMaximized", () => win.isMaximized());
 ipcMain.handle("tools:detect", detectAll);
 ipcMain.handle("tools:choosePath", async (_event, { toolId }) => {
   const spec = TOOLCHAINS[toolId];
   if (!spec) throw new Error("Unknown toolchain identifier.");
   const result = await dialog.showOpenDialog(win, { properties: ["openFile"], filters: process.platform === "win32" ? [{ name: "Executable", extensions: ["exe"] }, { name: "All files", extensions: ["*"] }] : [{ name: "All files", extensions: ["*"] }] });
   if (result.canceled || !result.filePaths[0]) return null;
-  toolOverrides[toolId] = result.filePaths[0];
-  await saveSettings();
+  toolOverrides[toolId] = result.filePaths[0]; await saveSettings();
   return { toolId, path: result.filePaths[0], installed: true };
 });
 ipcMain.handle("file:open", async () => {
@@ -196,15 +184,29 @@ ipcMain.handle("file:save", async (_event, { filePath, content, suggestedName })
 ipcMain.handle("runner:run", async (_event, payload) => runFile(payload));
 ipcMain.handle("runner:stop", (_event, { runId }) => {
   let stopped = false;
-  for (const [key, child] of running.entries()) {
-    if (key === runId || key.startsWith(runId + "-")) { child.kill(); stopped = true; }
-  }
+  for (const [key, child] of running.entries()) { if (key === runId || key.startsWith(runId + "-")) { child.kill(); stopped = true; } }
   return stopped;
 });
 ipcMain.handle("shell:openExternal", (_event, url) => {
   if (typeof url !== "string" || !/^https:\/\//i.test(url)) throw new Error("Only HTTPS links are allowed.");
   return shell.openExternal(url);
 });
-app.whenReady().then(async () => { await loadSettings(); makeWindow(); app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) makeWindow(); }); });
+
+const hasSingleInstanceLock = app.requestSingleInstanceLock();
+if (!hasSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on("second-instance", (_event, commandLine) => {
+    const candidate = findLaunchFile(commandLine.slice(1));
+    if (candidate) {
+      pendingLaunchFile = candidate;
+      if (win && !win.isDestroyed()) {
+        win.show(); win.focus();
+        win.webContents.send("app:launch-file", { filePath: candidate, name: path.basename(candidate) });
+      }
+    }
+  });
+  app.whenReady().then(async () => { await loadSettings(); makeWindow(); app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) makeWindow(); }); });
+}
 app.on("before-quit", () => { for (const child of running.values()) child.kill(); });
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
