@@ -18,7 +18,7 @@ MyTerminal is a small Windows code runner designed to work beside Notepad++. Not
 After extracting the portable ZIP, use Notepad++ > Run > Run and enter the path to your MyTerminal.exe followed by the current file path. For example:
 
 ```text
-"F:\\Tools\\MyTerminal\\MyTerminal.exe" "$(FULL_CURRENT_PATH)"
+"F:\Tools\MyTerminal\MyTerminal.exe" "$(FULL_CURRENT_PATH)"
 ```
 
 Save the source file in Notepad++ before running it so MyTerminal receives the latest contents. The exact MyTerminal.exe path depends on where the portable folder was extracted.
