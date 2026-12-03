@@ -1,4 +1,4 @@
-name: Build MyTerminal for Windows
+name: Build MyTerminal Portable for Windows
 on:
   workflow_dispatch:
   push:
@@ -29,12 +29,19 @@ jobs:
           node --check desktop/preload.cjs
       - name: Install dependencies
         run: npm install
-      - name: Package Windows installer
-        run: npm run dist
-      - name: Upload installer
+      - name: Package portable Windows application
+        run: npm run dist:dir
+      - name: Verify and create portable ZIP
+        shell: pwsh
+        run: |
+          if (!(Test-Path "release\win-unpacked\MyTerminal.exe")) {
+            throw "MyTerminal.exe was not produced."
+          }
+          Compress-Archive -Path "release\win-unpacked\*" -DestinationPath "release\MyTerminal-Portable-Windows-x64.zip" -Force
+      - name: Upload portable application
         uses: actions/upload-artifact@v4
         with:
-          name: MyTerminal-Windows-Installer
-          path: release/*.exe
+          name: MyTerminal-Portable-Windows-x64
+          path: release/MyTerminal-Portable-Windows-x64.zip
           if-no-files-found: error
           retention-days: 14
