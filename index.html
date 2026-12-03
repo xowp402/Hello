@@ -1,96 +1,53 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0e1116">
-  <meta name="description" content="MyTerminal — a multilingual, extensible developer execution workspace.">
+  <meta name="theme-color" content="#111318">
+  <meta name="description" content="MyTerminal — a simple code runner for Notepad++.">
   <title>MyTerminal</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="app-shell" id="app">
+  <div class="app">
     <header class="titlebar">
-      <div class="brand"><span class="brand-mark"><span>›</span>_</span><span>MyTerminal</span><span class="version">DESKTOP BETA</span></div>
-      <div class="window-title" id="windowTitle">Welcome · no file open</div>
-      <div class="title-actions">
-        <button class="icon-btn" id="localeBtn" title="Switch language">FA</button>
-        <button class="icon-btn" id="themeBtn" title="Toggle light theme">☼</button>
-        <button class="icon-btn" id="helpBtn" title="About MyTerminal">?</button>
-      </div>
-      <div class="window-controls" hidden>
-        <button class="window-control" id="minimizeWindow" title="Minimize">—</button>
-        <button class="window-control" id="maximizeWindow" title="Maximize">□</button>
-        <button class="window-control close" id="closeWindow" title="Close">×</button>
+      <div class="brand"><span class="brand-mark">›_</span><span>MyTerminal</span></div>
+      <div class="window-controls">
+        <button id="minimizeWindow" title="کوچک کردن">—</button>
+        <button id="maximizeWindow" title="بزرگ‌نمایی">□</button>
+        <button id="closeWindow" class="close" title="بستن">×</button>
       </div>
     </header>
 
-    <div class="main-layout">
-      <aside class="sidebar" id="sidebar">
-        <div class="sidebar-head"><div><span class="eyebrow" data-i18n="workspace">WORKSPACE</span><h2 data-i18n="languageManager">Language Manager</h2></div><button class="icon-btn" id="collapseSidebar" title="Collapse sidebar">‹</button></div>
-        <div class="search-wrap"><span class="search-icon">⌕</span><input id="languageSearch" type="search" data-placeholder="searchPlaceholder" placeholder="Search language, extension, category…"><kbd>⌘ K</kbd></div>
-        <div class="filter-chips" id="quickFilters">
-          <button class="chip active" data-filter="all">All <b id="countAll">0</b></button>
-          <button class="chip" data-filter="ready" data-i18n="ready">Ready</button>
-          <button class="chip" data-filter="config" data-i18n="needsConfig">Needs config</button>
-          <button class="chip" data-filter="display" data-i18n="displayOnly">Display-only</button>
-          <button class="chip" data-filter="missing" data-i18n="notDetected">Not detected</button>
+    <main>
+      <section class="runbar">
+        <button id="openFile" class="button secondary">باز کردن فایل</button>
+        <div class="file-info">
+          <strong id="fileName">هیچ فایلی انتخاب نشده</strong>
+          <span id="filePath">فایل را انتخاب کن یا از Notepad++ اجرا کن</span>
         </div>
-        <div class="sidebar-tools"><span class="eyebrow" data-i18n="categories">CATEGORIES</span><span class="muted small" id="visibleCount">11 groups</span></div>
-        <nav class="language-groups" id="languageGroups" aria-label="Language categories"></nav>
-        <div class="sidebar-footer"><span class="status-dot green"></span><span data-i18n="catalogLoaded">Catalog loaded</span><span class="muted" id="catalogCount"></span></div>
-      </aside>
-
-      <main class="workspace">
-        <div class="tabbar" id="tabbar"><div class="tab active" id="welcomeTab"><span class="tab-icon">⌂</span><span data-i18n="welcome">Welcome</span></div><div class="tab-spacer"></div><button class="icon-btn" id="openFileBtn" title="Open file">＋</button><input id="fileInput" type="file" hidden multiple></div>
-        <section class="welcome-view" id="welcomeView">
-          <div class="welcome-content">
-            <div class="hero-mark">›<span>_</span></div>
-            <div class="eyebrow">DEVELOPER WORKSPACE · 0.2.0</div>
-            <h1 data-i18n="heroTitle">One workspace.<br><span>Many languages.</span></h1>
-            <p class="hero-copy" data-i18n="heroCopy">Explore language support, inspect prerequisites, and run what your environment can genuinely execute.</p>
-            <div class="welcome-actions"><button class="primary-btn" id="heroOpen">＋ <span data-i18n="openFile">Open a file</span></button><button class="secondary-btn" id="browseLanguages" data-i18n="browseCatalog">Browse language catalog</button></div>
-            <div class="quick-stats"><div><strong id="statLanguages">0</strong><span data-i18n="catalogued">Catalogued</span></div><div><strong>11</strong><span data-i18n="groups">Groups</span></div><div><strong>1</strong><span data-i18n="browserRunner">Browser runner</span></div></div>
-            <div class="notice"><span class="notice-icon">ⓘ</span><span data-i18n="honestyNote">Browser-only mode cannot inspect host tools. Install the desktop application to detect prerequisites and run supported native languages.</span></div>
-          </div>
-        </section>
-
-        <section class="editor-view hidden" id="editorView">
-          <div class="file-banner" id="fileBanner"></div>
-          <div class="editor-toolbar"><div class="editor-mode"><button class="mode-btn active" data-mode="editor">Editor</button><button class="mode-btn" data-mode="preview">Preview</button><button class="mode-btn" data-mode="split">Split</button></div><div class="toolbar-right"><span class="muted small" id="editorHint">Local browser workspace</span><button class="icon-btn" id="saveFileBtn" title="Download current file">↓</button></div></div>
-          <div class="editor-stage" id="editorStage"><div class="code-pane"><div class="line-numbers" id="lineNumbers">1</div><textarea id="codeEditor" spellcheck="false" aria-label="Code editor" placeholder="Start typing…"></textarea></div><div class="preview-pane hidden" id="previewPane"><div class="preview-head"><span>LIVE PREVIEW</span><button class="text-btn" id="refreshPreview">↻ Refresh</button></div><iframe id="previewFrame" sandbox="allow-scripts" title="Sandboxed preview"></iframe></div></div>
-          <section class="output-panel" id="outputPanel">
-            <div class="output-head"><div class="output-tabs"><button class="output-tab active" data-output="output">Output</button><button class="output-tab" data-output="problems">Problems</button><button class="output-tab" data-output="build">Build log</button></div><div class="output-actions"><button class="primary-btn run-btn" id="runButton">▶ Run</button><button class="secondary-btn" id="stopButton" disabled>■ Stop</button><span class="run-state" id="runState">Idle</span><button class="text-btn" id="clearOutput">Clear</button><button class="text-btn" id="copyOutput">Copy</button><button class="text-btn" id="saveLog">Save log</button></div></div>
-            <div class="output-body" id="outputBody"><span class="output-muted">No execution yet — inspect the file prerequisites, then press Run.</span></div>
-          </section>
-        </section>
-      </main>
-
-      <aside class="inspector" id="inspector">
-        <div class="inspector-head"><div><span class="eyebrow" data-i18n="inspector">INSPECTOR</span><h2 data-i18n="languageInfo">Language Info</h2></div><button class="icon-btn" id="closeInspector" title="Close inspector">×</button></div>
-        <div class="inspector-content" id="inspectorContent">
-          <div class="empty-inspector"><div class="empty-icon">⌘</div><strong data-i18n="selectLanguage">Select a language</strong><p data-i18n="selectLanguageHint">Choose a language from the catalog to inspect its runtime, toolchain, and support status.</p></div>
+        <div class="actions">
+          <button id="runFile" class="button primary" disabled>▶ اجرای کد</button>
+          <button id="stopRun" class="button stop" disabled>■ توقف</button>
         </div>
-      </aside>
-    </div>
+      </section>
 
-    <footer class="statusbar"><div class="status-left"><span class="status-dot gray" id="statusDot"></span><span id="statusLanguage">No file selected</span></div><div class="status-center" id="statusPrereq">Environment not scanned</div><div class="status-right"><span class="muted">MyTerminal</span><span>UTF-8</span><span id="statusLine">Ln 1, Col 1</span></div></footer>
+      <section class="console">
+        <div class="console-head">
+          <span>خروجی برنامه</span>
+          <button id="clearOutput" class="text-button">پاک کردن</button>
+        </div>
+        <pre id="output" aria-live="polite">MyTerminal آماده است.
+یک فایل کد باز کن یا آن را از Notepad++ به MyTerminal بفرست.</pre>
+      </section>
+
+      <footer class="statusbar">
+        <span id="statusDot" class="dot"></span>
+        <span id="statusText">آماده</span>
+        <span id="languageText"></span>
+      </footer>
+    </main>
   </div>
-  <dialog id="customRunnerDialog" class="modal">
-    <form method="dialog" id="runnerForm">
-      <div class="modal-head"><div><span class="eyebrow">EXTENSIBILITY</span><h2 data-i18n="newRunner">Register custom Runner</h2></div><button class="icon-btn" value="cancel">×</button></div>
-      <label><span data-i18n="runnerName">Runner name</span><input name="name" required placeholder="e.g. My Rust Runner"></label>
-      <label><span data-i18n="extensions">File extensions</span><input name="extensions" required placeholder=".rs, .rlib"></label>
-      <label><span data-i18n="executionType">Execution type</span><select name="type"><option>Compiler</option><option>Interpreter</option><option>Build / SDK</option><option>External service</option><option>Display only</option></select></label>
-      <label><span data-i18n="commandTemplate">Command template (metadata only)</span><input name="command" placeholder="cargo run -- {file}"></label>
-      <p class="modal-note">Custom runner definitions are saved in this browser. They do not execute commands until a trusted desktop runner host is connected.</p>
-      <div class="modal-actions"><button class="secondary-btn" value="cancel" data-i18n="cancel">Cancel</button><button class="primary-btn" id="saveRunner" value="default" data-i18n="registerRunner">Register runner</button></div>
-    </form>
-  </dialog>
-  <dialog id="aboutDialog" class="modal"><form method="dialog"><div class="modal-head"><h2>About MyTerminal</h2><button class="icon-btn" value="cancel">×</button></div><p>MyTerminal is an extensible developer workspace with a native desktop Runner. It separates file recognition, preview, browser execution, and host-dependent execution instead of treating them as the same capability.</p><p class="modal-note">Version 0.2.0 · Electron desktop beta · Native Runner coverage depends on installed toolchains</p><div class="modal-actions"><button class="primary-btn" value="cancel">Close</button></div></form></dialog>
   <script src="app.js"></script>
 </body>
 </html>
